@@ -1,0 +1,14 @@
+# Local PDFs and copyrighted papers (keep private in Zotero)
+pdfs/
+*.pdf
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary / scratch files
+tmp/
+*.tmp
+*.swp
