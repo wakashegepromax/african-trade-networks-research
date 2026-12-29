@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pre-Colonial African Trade Hubs — Interactive Map (v0.2)</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --ink: #1f2428;
+      --muted: #5c6670;
+      --border: #e1dcd3;
+      --land: #e8e0d2;
+      --land-stroke: #c4b7a3;
+      --persistence: #1b7f5a;
+      --partial_shift: #c87d1a;
+      --reversal: #a93b3b;
+      --accent: #2c4a63;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 10px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .toolbar {
+      max-width: 1120px;
+      margin: 12px auto 0;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button.filter-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.15s ease;
+    }
+    button.filter-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    main {
+      max-width: 1120px;
+      margin: 16px auto 32px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(320px, 1.45fr) minmax(280px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+    }
+    .map-wrap {
+      background: #dce8ee;
+      padding: 8px;
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .hub-node {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .hub-label {
+      font-size: 13px;
+      font-weight: 600;
+      fill: #1c242b;
+      paint-order: stroke;
+      stroke: #f8f5ef;
+      stroke-width: 3.5px;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+    .detail {
+      padding: 20px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+    .detail h2 {
+      margin: 0 0 4px;
+      font-size: 1.35rem;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin: 0 0 14px;
+    }
+    .field {
+      border-top: 1px solid var(--border);
+      padding: 10px 0;
+      font-size: 0.9rem;
+    }
+    .field strong {
+      display: block;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    footer {
+      max-width: 1120px;
+      margin: 0 auto 28px;
+      padding: 0 20px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pre-Colonial African Trade Hubs &amp; Modern Outcomes</h1>
+    <p class="subtitle">Starter dataset map (6 landmark sites) — click any hub to inspect peak centuries, commodities, archaeological evidence, and modern corridor links.</p>
+  </header>
+
+  <div class="toolbar">
+    <div class="filters" id="filters">
+      <button class="filter-btn active" data-network="All">All Networks</button>
+      <button class="filter-btn" data-network="Trans-Saharan">Trans-Saharan</button>
+      <button class="filter-btn" data-network="Swahili Coast">Swahili Coast</button>
+      <button class="filter-btn" data-network="Southern Africa">Southern Africa</button>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background: var(--persistence)"></i> Persistence</span>
+      <span><i class="dot" style="background: var(--partial_shift)"></i> Partial shift</span>
+      <span><i class="dot" style="background: var(--reversal)"></i> Reversal</span>
+    </div>
+  </div>
+
+  <main>
+    <div class="panel map-wrap">
+      <svg id="map" viewBox="0 0 680 660" role="img" aria-label="Interactive map of pre-colonial African trade hubs">
+        <rect x="0" y="0" width="680" height="660" fill="#dce8ee" />
+        <polygon points="39.2,208.3 47.1,219.4 50.6,233.1 72.4,252.9 91.5,274.3 126.4,296.6 156.9,289.7 193.5,286.3 221.4,279.4 239.7,295.7 272.9,300.0 274.6,325.7 270.3,342.9 294.7,372.9 307.7,409.7 296.4,441.4 294.7,482.6 318.2,530.6 335.6,579.4 352.2,628.3 366.2,632.6 415.0,624.9 435.9,617.1 462.1,590.6 478.6,557.1 500.4,539.1 495.2,504.0 544.9,462.9 544.0,424.3 534.4,392.6 537.9,368.6 554.5,348.0 586.7,317.1 619.0,287.1 639.9,244.3 636.4,233.1 570.2,234.9 549.2,200.6 516.1,166.3 501.3,128.6 476.0,78.0 463.8,66.0 411.5,63.4 367.0,59.1 323.4,56.6 280.7,18.9 266.8,18.0 218.8,18.9 177.8,32.6 141.2,27.4 132.5,42.9 106.4,64.3 76.7,101.1 42.7,156.0 51.4,179.1" fill="var(--land)" stroke="var(--land-stroke)" stroke-width="1.5" />
+        <polygon points="621.6,437.1 631.2,464.6 622.5,489.4 608.5,521.1 601.5,548.6 575.4,544.3 570.2,508.3 579.7,472.3 605.9,450.9" fill="var(--land)" stroke="var(--land-stroke)" stroke-width="1.5" />
+        <g id="arcs-layer"></g>
+        <g id="nodes-layer"></g>
+      </svg>
+    </div>
+
+    <div class="panel detail" id="detail-panel"></div>
+  </main>
+
+  <footer>
+    Generated reproducibly from <code>data/starter_hubs.csv</code> via <code>python3 maps/build_map.py</code>. Simplified coastline for visual orientation; outcome tags represent working hypotheses (v0.2).
+  </footer>
+
+  <script>
+    const HUBS = [
+  {
+    "hub_name": "Timbuktu",
+    "modern_country": "Mali",
+    "network_region": "Trans-Saharan",
+    "latitude": "16.7758",
+    "longitude": "-3.0094",
+    "peak_centuries": "15th-16th c.",
+    "unesco_status": "World Heritage (1988); In Danger",
+    "key_commodities": "gold; salt; ivory; manuscripts",
+    "preliminary_outcome": "reversal",
+    "archaeological_evidence": "mudbrick mosques; historic manuscript collections",
+    "modern_corridor_note": "check Niger River & Saharan highway links",
+    "primary_source_key": "lydon2009transsaharan",
+    "verification_status": "coords_dates_verified",
+    "x": 165.6,
+    "y": 190.5
+  },
+  {
+    "hub_name": "Gao",
+    "modern_country": "Mali",
+    "network_region": "Trans-Saharan",
+    "latitude": "16.2758",
+    "longitude": "-0.0450",
+    "peak_centuries": "9th-16th c.",
+    "unesco_status": "Tomb of Askia World Heritage (2004); In Danger",
+    "key_commodities": "gold; salt; copper; manufactured goods",
+    "preliminary_outcome": "partial_shift",
+    "archaeological_evidence": "Tomb of Askia; Gao Saney; imported ceramics",
+    "modern_corridor_note": "check regional road corridor status",
+    "primary_source_key": "TBD",
+    "verification_status": "coords_dates_verified",
+    "x": 191.4,
+    "y": 194.8
+  },
+  {
+    "hub_name": "Kano",
+    "modern_country": "Nigeria",
+    "network_region": "Trans-Saharan",
+    "latitude": "12.0000",
+    "longitude": "8.5167",
+    "peak_centuries": "15th-19th c.",
+    "unesco_status": "UNESCO Tentative List",
+    "key_commodities": "indigo textiles; leatherwork; kola nuts; agricultural goods",
+    "preliminary_outcome": "persistence",
+    "archaeological_evidence": "Ancient Kano City Walls; Dala Hill; Kurmi Market",
+    "modern_corridor_note": "major modern rail/road hub in northern Nigeria",
+    "primary_source_key": "TBD",
+    "verification_status": "coords_dates_verified",
+    "x": 266.0,
+    "y": 231.4
+  },
+  {
+    "hub_name": "Kilwa Kisiwani",
+    "modern_country": "Tanzania",
+    "network_region": "Swahili Coast",
+    "latitude": "-8.9600",
+    "longitude": "39.5128",
+    "peak_centuries": "13th-15th c.",
+    "unesco_status": "World Heritage (1981)",
+    "key_commodities": "gold; ivory; iron; ceramics; porcelain",
+    "preliminary_outcome": "partial_shift",
+    "archaeological_evidence": "coral-stone mosques; Husuni Kubwa palace; bronze/silver coins",
+    "modern_corridor_note": "check proximity to modern southern Tanzania port corridors",
+    "primary_source_key": "wynnejones2018swahili",
+    "verification_status": "coords_dates_verified",
+    "x": 536.3,
+    "y": 411.1
+  },
+  {
+    "hub_name": "Mombasa",
+    "modern_country": "Kenya",
+    "network_region": "Swahili Coast",
+    "latitude": "-4.0500",
+    "longitude": "39.6500",
+    "peak_centuries": "14th-17th c.",
+    "unesco_status": "Fort Jesus World Heritage (2011)",
+    "key_commodities": "ivory; grain; spices; textiles",
+    "preliminary_outcome": "persistence",
+    "archaeological_evidence": "Old Town settlement; Fort Jesus; maritime archaeology",
+    "modern_corridor_note": "major modern deep-water port & corridor terminus",
+    "primary_source_key": "wynnejones2018swahili",
+    "verification_status": "coords_dates_verified",
+    "x": 537.5,
+    "y": 369.0
+  },
+  {
+    "hub_name": "Great Zimbabwe",
+    "modern_country": "Zimbabwe",
+    "network_region": "Southern Africa",
+    "latitude": "-20.2667",
+    "longitude": "30.9333",
+    "peak_centuries": "11th-15th c. (stone peak 13th-14th c.)",
+    "unesco_status": "World Heritage (1986)",
+    "key_commodities": "gold; ivory; cattle; glass beads; copper",
+    "preliminary_outcome": "reversal",
+    "archaeological_evidence": "dry-stone monumental enclosures; celadon ceramics; metallurgy",
+    "modern_corridor_note": "check distance to modern Harare-Beitbridge / Beira corridors",
+    "primary_source_key": "chirikure2021greatzimbabwe",
+    "verification_status": "coords_dates_verified",
+    "x": 461.5,
+    "y": 508.0
+  }
+];
+    const ARCS = [
+  {
+    "x1": 165.6,
+    "y1": 190.5,
+    "x2": 191.4,
+    "y2": 194.8,
+    "network": "Trans-Saharan"
+  },
+  {
+    "x1": 191.4,
+    "y1": 194.8,
+    "x2": 266.0,
+    "y2": 231.4,
+    "network": "Trans-Saharan"
+  },
+  {
+    "x1": 537.5,
+    "y1": 369.0,
+    "x2": 536.3,
+    "y2": 411.1,
+    "network": "Swahili Coast"
+  },
+  {
+    "x1": 536.3,
+    "y1": 411.1,
+    "x2": 461.5,
+    "y2": 508.0,
+    "network": "Southern Africa"
+  }
+];
+    const COLORS = {
+      persistence: "#1b7f5a",
+      partial_shift: "#c87d1a",
+      reversal: "#a93b3b"
+    };
+    const LABELS = {
+      persistence: "Continuous persistence",
+      partial_shift: "Partial / regional shift",
+      reversal: "Disruption & reversal"
+    };
+    const LABEL_OFFSETS = {
+      "Timbuktu": [-74, -12],
+      "Gao": [12, 4],
+      "Kano": [12, 16],
+      "Kilwa Kisiwani": [12, 16],
+      "Mombasa": [12, -8],
+      "Great Zimbabwe": [-116, 18]
+    };
+
+    let activeNetwork = "All";
+    let selectedHub = HUBS[0].hub_name;
+
+    function el(tag, attrs = {}) {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    }
+
+    function renderDetail(hub) {
+      const color = COLORS[hub.preliminary_outcome] || "#2c4a63";
+      const label = LABELS[hub.preliminary_outcome] || hub.preliminary_outcome;
+      document.getElementById("detail-panel").innerHTML = `
+        <span class="badge" style="background:${color}">${label}</span>
+        <h2>${hub.hub_name}</h2>
+        <p class="meta">${hub.modern_country} &middot; ${hub.network_region} Network &middot; (${hub.latitude}, ${hub.longitude})</p>
+        <div class="field"><strong>Peak Centuries</strong>${hub.peak_centuries}</div>
+        <div class="field"><strong>UNESCO Status</strong>${hub.unesco_status}</div>
+        <div class="field"><strong>Key Commodities</strong>${hub.key_commodities.replaceAll(";", ",")}</div>
+        <div class="field"><strong>Archaeological Evidence</strong>${hub.archaeological_evidence}</div>
+        <div class="field"><strong>Modern Corridor Note</strong>${hub.modern_corridor_note}</div>
+        <div class="field"><strong>Source Key / Verification</strong><code>${hub.primary_source_key}</code> &middot; <em>${hub.verification_status}</em></div>
+      `;
+    }
+
+    function renderMap() {
+      const arcsLayer = document.getElementById("arcs-layer");
+      const nodesLayer = document.getElementById("nodes-layer");
+      arcsLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      for (const arc of ARCS) {
+        const show = activeNetwork === "All" || arc.network === activeNetwork;
+        if (!show) continue;
+        const mx = (arc.x1 + arc.x2) / 2;
+        const my = (arc.y1 + arc.y2) / 2 - 14;
+        arcsLayer.appendChild(el("path", {
+          d: `M ${arc.x1} ${arc.y1} Q ${mx} ${my} ${arc.x2} ${arc.y2}`,
+          fill: "none",
+          stroke: "#48657e",
+          "stroke-width": "2",
+          "stroke-dasharray": "5 5",
+          opacity: "0.65"
+        }));
+      }
+
+      const visible = HUBS.filter(h => activeNetwork === "All" || h.network_region === activeNetwork);
+      for (const hub of visible) {
+        const isSel = hub.hub_name === selectedHub;
+        const color = COLORS[hub.preliminary_outcome] || "#2c4a63";
+        const g = el("g", { class: "hub-node" });
+        if (isSel) {
+          g.appendChild(el("circle", {
+            cx: hub.x, cy: hub.y, r: 13,
+            fill: "none", stroke: color, "stroke-width": 2.5, opacity: 0.45
+          }));
+        }
+        g.appendChild(el("circle", {
+          cx: hub.x, cy: hub.y, r: isSel ? 8.5 : 6.5,
+          fill: color, stroke: "#ffffff", "stroke-width": 2
+        }));
+        const [dx, dy] = LABEL_OFFSETS[hub.hub_name] || [10, 4];
+        const t = el("text", {
+          x: hub.x + dx, y: hub.y + dy,
+          class: "hub-label"
+        });
+        t.textContent = hub.hub_name;
+        g.appendChild(t);
+        g.addEventListener("click", () => {
+          selectedHub = hub.hub_name;
+          renderMap();
+          renderDetail(hub);
+        });
+        nodesLayer.appendChild(g);
+      }
+
+      const activeHub = visible.find(h => h.hub_name === selectedHub) || visible[0];
+      if (activeHub) {
+        selectedHub = activeHub.hub_name;
+        renderDetail(activeHub);
+      }
+    }
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeNetwork = btn.dataset.network;
+        renderMap();
+      });
+    });
+
+    renderMap();
+  </script>
+</body>
+</html>

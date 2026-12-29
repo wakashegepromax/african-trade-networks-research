@@ -26,6 +26,9 @@ african-trade-networks-research/
 ├── data/
 │   ├── README.md                      # Data schema, sources to verify & ethics notes
 │   └── starter_hubs.csv               # Starter list of major pre-colonial trade hubs
+├── maps/
+│   ├── build_map.py                   # Reproducible map generator (reads starter_hubs.csv)
+│   └── trade_hubs_map.html            # Self-contained interactive map (zero dependencies)
 └── references/
     └── references.bib                 # BibTeX bibliography for Zotero, LaTeX, or Pandoc
 ```

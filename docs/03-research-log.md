@@ -13,6 +13,7 @@ Keep a dated entry for every work session. Even 2–3 bullet points per session 
   - Verified decimal coordinates, peak centuries, and UNESCO statuses for all 6 starter hubs (`verification_status = coords_dates_verified`).
   - Drafted first Tier 1 mini-essay (`docs/05-essay-ancient-hubs-modern-corridors.md`) ready for Substack / Medium / GitHub Pages.
   - Initialized local Git repository and committed `v0.1` snapshot.
+  - Built reproducible interactive map (`maps/build_map.py` -> `maps/trade_hubs_map.html`) and tagged `v0.2`.
 - **Next steps:**
   - Download open-access AEHN textbook (`https://www.aehnetwork.org/textbook/`) and read pre-colonial / trade chapters.
   - Verify exact coordinates, peak periods, and citations for each hub in `data/starter_hubs.csv`.
